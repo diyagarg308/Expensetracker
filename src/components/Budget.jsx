@@ -1,54 +1,46 @@
-function Budget({
-  transactions,
-  budgets,
-  setBudgets
-}) {
+import { useCallback, useMemo } from "react";
+import { CATEGORY_ICONS } from "../utils/constants";
+import { formatCurrency, getCategorySpent } from "../utils/finance";
 
-  const categories = Object.keys(budgets);
+function Budget({ transactions, budgets, setBudgets }) {
+  const categories = useMemo(() => Object.keys(budgets), [budgets]);
 
-  function money(value) {
-    return "₹" + Number(value).toLocaleString("en-IN");
-  }
+  const totalBudget = useMemo(
+    () => categories.reduce((sum, category) => sum + (Number(budgets[category]) || 0), 0),
+    [budgets, categories]
+  );
 
-  function spent(category) {
-    return transactions
-      .filter(
-        item =>
-          item.type === "expense" &&
-          item.category === category
-      )
-      .reduce(
-        (sum, item) => sum + Number(item.amount),
+  const totalSpent = useMemo(
+    () =>
+      categories.reduce(
+        (sum, category) => sum + getCategorySpent(transactions, category),
         0
-      );
-  }
+      ),
+    [categories, transactions]
+  );
 
-  function updateBudget(category, value) {
-    setBudgets({
-      ...budgets,
-      [category]: Number(value)
-    });
-  }
+  const updateBudget = useCallback(
+    (category, value) => {
+      const numeric = Math.max(0, Number(value) || 0);
+      setBudgets({
+        ...budgets,
+        [category]: numeric,
+      });
+    },
+    [budgets, setBudgets]
+  );
 
   return (
     <div className="page budget-page">
-
       <div className="page-header">
-
         <div>
           <div className="eyebrow">PLANNING</div>
-
           <h1>Monthly Budgets</h1>
-
-          <p>
-            Set limits and keep your spending under control.
-          </p>
+          <p>Set limits and keep your spending under control.</p>
         </div>
-
       </div>
 
       <div className="budget-summary">
-
         <div>
           <span>Categories</span>
           <strong>{categories.length}</strong>
@@ -56,94 +48,54 @@ function Budget({
 
         <div>
           <span>Total Budget</span>
-          <strong>
-            {money(
-              categories.reduce(
-                (sum, category) =>
-                  sum + budgets[category],
-                0
-              )
-            )}
-          </strong>
+          <strong>{formatCurrency(totalBudget)}</strong>
         </div>
 
         <div>
           <span>Total Spent</span>
-          <strong className="expense-text">
-            {money(
-              categories.reduce(
-                (sum, category) =>
-                  sum + spent(category),
-                0
-              )
-            )}
-          </strong>
+          <strong className="expense-text">{formatCurrency(totalSpent)}</strong>
         </div>
-
       </div>
 
       <div className="budget-grid">
-
-        {categories.map(category => {
-
-          const amount = spent(category);
-          const limit = budgets[category];
+        {categories.map((category) => {
+          const amount = getCategorySpent(transactions, category);
+          const limit = Number(budgets[category]) || 0;
 
           const percentage =
-            limit > 0
-              ? Math.min((amount / limit) * 100, 100)
-              : 0;
+            limit > 0 ? Math.min((amount / limit) * 100, 100) : 0;
 
           const over = amount > limit;
 
           return (
             <div
-              className={`budget-card-large ${
-                over ? "budget-over" : ""
-              }`}
+              className={`budget-card-large ${over ? "budget-over" : ""}`}
               key={category}
             >
-
               <div className="budget-card-top">
-
-                <div className="budget-category-icon">
-                  {category === "Food"
-                    ? "🍴"
-                    : category === "Transport"
-                    ? "🚗"
-                    : category === "Bills"
-                    ? "▣"
-                    : "🛍"}
+                <div className="budget-category-icon" aria-hidden="true">
+                  {CATEGORY_ICONS[category] || "📦"}
                 </div>
 
                 <div>
                   <h3>{category}</h3>
-
-                  <p>
-                    {over
-                      ? "Over budget"
-                      : "On track"}
-                  </p>
+                  <p>{over ? "Over budget" : "On track"}</p>
                 </div>
-
               </div>
 
               <div className="budget-numbers">
-
                 <div>
                   <span>Spent</span>
-                  <strong>{money(amount)}</strong>
+                  <strong>{formatCurrency(amount)}</strong>
                 </div>
 
                 <div>
                   <span>Limit</span>
-                  <strong>{money(limit)}</strong>
+                  <strong>{formatCurrency(limit)}</strong>
                 </div>
-
               </div>
 
               <div className="large-progress">
-
                 <div
                   className={
                     over
@@ -152,44 +104,29 @@ function Budget({
                       ? "large-progress-fill warning"
                       : "large-progress-fill"
                   }
-                  style={{
-                    width: `${percentage}%`
-                  }}
+                  style={{ width: `${percentage}%` }}
                 />
-
               </div>
 
               <div className="budget-percentage">
                 <span>{Math.round(percentage)}% used</span>
-
-                {over && (
-                  <strong>⚠ Over budget</strong>
-                )}
+                {over && <strong>⚠ Over budget</strong>}
               </div>
 
               <div className="budget-input">
-
-                <label>Monthly limit</label>
-
+                <label htmlFor={`budget-limit-${category}`}>Monthly limit</label>
                 <input
+                  id={`budget-limit-${category}`}
                   type="number"
+                  min="0"
                   value={budgets[category]}
-                  onChange={e =>
-                    updateBudget(
-                      category,
-                      e.target.value
-                    )
-                  }
+                  onChange={(e) => updateBudget(category, e.target.value)}
                 />
-
               </div>
-
             </div>
           );
         })}
-
       </div>
-
     </div>
   );
 }
