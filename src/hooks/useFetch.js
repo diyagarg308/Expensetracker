@@ -1,9 +1,5 @@
 import { useState, useEffect } from "react";
 
-/**
- * Generic reusable hook for consuming REST APIs.
- * Demonstrates async state architecture, loading states, error boundaries, and retries.
- */
 export function useFetch(url) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(Boolean(url));

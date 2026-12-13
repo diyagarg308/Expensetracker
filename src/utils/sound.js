@@ -1,4 +1,4 @@
-// Procedural 8-bit sound effects using native Web Audio API (zero external assets needed)
+
 class SoundManager {
   constructor() {
     this.ctx = null;
@@ -154,4 +154,3 @@ class SoundManager {
   }
 }
 
-export const sound = new SoundManager();

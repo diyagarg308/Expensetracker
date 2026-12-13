@@ -249,4 +249,8 @@ export default function App() {
       </BrowserRouter>
     </AppProvider>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/main

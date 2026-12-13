@@ -256,4 +256,8 @@ export function AppProvider({ children }) {
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> origin/main
