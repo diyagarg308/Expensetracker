@@ -1,153 +1,7 @@
-// import { useState } from "react";
-// import Navbar from "./components/Navbar";
-// import Home from "./components/Home";
-// import Login from "./components/Login";
-// import Dashboard from "./components/Dashboard";
-// import Transactions from "./components/Transactions";
-// import Analytics from "./components/Analytics";
-// import Budget from "./components/Budget";
-// import "./App.css";
-
-// function App() {
-//   const [screen, setScreen] = useState("home");
-//   const [page, setPage] = useState("dashboard");
-
-//   const [transactions, setTransactions] = useState([
-//     {
-//       id: 1,
-//       title: "Swiggy Order",
-//       type: "expense",
-//       amount: 460,
-//       category: "Food",
-//       date: "2026-09-13",
-//       note: "Dinner with friends"
-//     },
-//     {
-//       id: 2,
-//       title: "Freelance Payment",
-//       type: "income",
-//       amount: 12000,
-//       category: "Income",
-//       date: "2026-09-12",
-//       note: "Logo design project"
-//     },
-//     {
-//       id: 3,
-//       title: "Ola Cab",
-//       type: "expense",
-//       amount: 220,
-//       category: "Transport",
-//       date: "2026-09-12",
-//       note: "Airport drop"
-//     },
-//     {
-//       id: 4,
-//       title: "Electricity Bill",
-//       type: "expense",
-//       amount: 1840,
-//       category: "Bills",
-//       date: "2026-09-10",
-//       note: "September cycle"
-//     },
-//     {
-//       id: 5,
-//       title: "Uber Rides",
-//       type: "expense",
-//       amount: 980,
-//       category: "Transport",
-//       date: "2026-09-09",
-//       note: "Weekly commute"
-//     },
-//     {
-//       id: 6,
-//       title: "Grocery Store",
-//       type: "expense",
-//       amount: 2340,
-//       category: "Food",
-//       date: "2026-09-07",
-//       note: "Monthly essentials"
-//     },
-//     {
-//       id: 7,
-//       title: "Salary Credit",
-//       type: "income",
-//       amount: 56000,
-//       category: "Income",
-//       date: "2026-09-01",
-//       note: "September payout"
-//     }
-//   ]);
-
-//   const [budgets, setBudgets] = useState({
-//     Food: 9000,
-//     Transport: 6000,
-//     Shopping: 10000,
-//     Bills: 8000
-//   });
-
-//   if (screen === "home") {
-//     return (
-//       <Home
-//         onGetStarted={() => setScreen("login")}
-//       />
-//     );
-//   }
-
-//   if (screen === "login") {
-//     return (
-//       <Login
-//         onLogin={() => setScreen("app")}
-//         onBack={() => setScreen("home")}
-//       />
-//     );
-//   }
-
-//   return (
-//     <div className="app">
-//       <Navbar
-//         page={page}
-//         setPage={setPage}
-//       />
-
-//       <main className="main-content">
-
-//         {page === "dashboard" && (
-//           <Dashboard
-//             transactions={transactions}
-//             setPage={setPage}
-//           />
-//         )}
-
-//         {page === "transactions" && (
-//           <Transactions
-//             transactions={transactions}
-//             setTransactions={setTransactions}
-//             budgets={budgets}
-//           />
-//         )}
-
-//         {page === "analytics" && (
-//           <Analytics
-//             transactions={transactions}
-//           />
-//         )}
-
-//         {page === "budget" && (
-//           <Budget
-//             transactions={transactions}
-//             budgets={budgets}
-//             setBudgets={setBudgets}
-//           />
-//         )}
-
-//       </main>
-//     </div>
-//   );
-// }
-
-// export default App;
-
 import { useState } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { AppProvider } from "./context/AppContext";
+import { useApp } from "./context/useApp";
 import Navbar from "./components/Navbar";
 import Home from "./components/Home";
 import Login from "./components/Login";
@@ -155,112 +9,244 @@ import Dashboard from "./components/Dashboard";
 import Transactions from "./components/Transactions";
 import Analytics from "./components/Analytics";
 import Budget from "./components/Budget";
+import { Register } from "./pages/Register";
+import { Portfolio } from "./pages/Portfolio";
+import { Shop } from "./pages/Shop";
+import { GitHubExplorer } from "./pages/GitHubExplorer";
+import { Modal } from "./components/common/Modal";
 import "./App.css";
 
-function App() {
-  const [screen, setScreen] = useState("home");
-  const [page, setPage] = useState("dashboard");
-  const [transactions, setTransactions] = useState([]);
+function AppContent() {
+  const location = useLocation();
+  const {
+    theme,
+    transactions,
+    addTransaction,
+    setTransactions,
+    budgets,
+    setBudgets,
+    isQuickAddOpen,
+    closeQuickAdd,
+    openQuickAdd,
+    toasts,
+    removeToast,
+    addToast
+  } = useApp();
 
-  const [budgets, setBudgets] = useState({
-    Food: 9000,
-    Transport: 6000,
-    Shopping: 10000,
-    Bills: 8000
-  });
+  // Quick Add state (Local Form State vs Global Store State)
+  const [qaTitle, setQaTitle] = useState("");
+  const [qaType, setQaType] = useState("expense");
+  const [qaAmount, setQaAmount] = useState("");
+  const [qaCategory, setQaCategory] = useState("Food & Dining");
+  const [qaDate, setQaDate] = useState(() => new Date().toISOString().split("T")[0]);
 
-  const handleLogin = () => {
-    const email = localStorage.getItem("userEmail");
-
-    if (email) {
-      const savedTransactions = localStorage.getItem(
-        `expenseIQ_transactions_${email}`
-      );
-
-      if (savedTransactions) {
-        setTransactions(JSON.parse(savedTransactions));
-      } else {
-        setTransactions([]);
-      }
-    } else {
-      setTransactions([]);
+  const handleQuickAddSubmit = (e) => {
+    e.preventDefault();
+    if (!qaAmount || Number(qaAmount) <= 0) {
+      alert("Please enter a valid gold amount greater than 0");
+      return;
     }
 
-    setPage("dashboard");
-    setScreen("app");
+    const newTx = {
+      id: Date.now(),
+      title: qaTitle.trim() || (qaType === "expense" ? `${qaCategory} expense` : "Income deposit"),
+      type: qaType,
+      amount: Number(qaAmount),
+      category: qaType === "income" ? "Income" : qaCategory,
+      date: qaDate || new Date().toISOString().split("T")[0],
+      note: "Added via Quick Entry"
+    };
+
+    addTransaction(newTx);
+    setQaTitle("");
+    setQaAmount("");
+    closeQuickAdd();
   };
 
-  const handleTransactionsChange = (newTransactions) => {
-    setTransactions(newTransactions);
-
-    const email = localStorage.getItem("userEmail");
-
-    if (email) {
-      localStorage.setItem(
-        `expenseIQ_transactions_${email}`,
-        JSON.stringify(newTransactions)
-      );
-    }
-  };
-
-  if (screen === "home") {
-    return (
-      <Home
-        onGetStarted={() => setScreen("login")}
-      />
-    );
-  }
-
-  if (screen === "login") {
-    return (
-      <Login
-        onLogin={handleLogin}
-        onBack={() => setScreen("home")}
-      />
-    );
-  }
+  const isAuthPage = location.pathname === "/login" || location.pathname === "/register" || location.pathname === "/";
 
   return (
-    <div className="app">
-      <Navbar
-        page={page}
-        setPage={setPage}
-      />
+    <div className={`app theme-${theme}`}>
+      {/* Global Toast Notifications Stack */}
+      <div className="toast-container-stack">
+        {toasts.map((toast) => (
+          <div
+            key={toast.id}
+            className={`app-toast toast-${toast.type}`}
+            onClick={() => removeToast(toast.id)}
+          >
+            <span className="toast-icon">
+              {toast.type === "success" ? "✓" : toast.type === "warning" ? "⚠" : "ℹ"}
+            </span>
+            <span>{toast.message}</span>
+            <button className="toast-dismiss-x" onClick={() => removeToast(toast.id)}>✕</button>
+          </div>
+        ))}
+      </div>
 
-      <main className="main-content">
+      {/* Persistent Navigation for SPA */}
+      {!isAuthPage && <Navbar />}
 
-        {page === "dashboard" && (
-          <Dashboard
-            transactions={transactions}
-            setPage={setPage}
+      <main className={!isAuthPage ? "main-content" : "auth-content"}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route
+            path="/dashboard"
+            element={
+              <Dashboard
+                transactions={transactions}
+                onOpenQuickAdd={openQuickAdd}
+              />
+            }
           />
-        )}
-
-        {page === "transactions" && (
-          <Transactions
-            transactions={transactions}
-            setTransactions={handleTransactionsChange}
-            budgets={budgets}
+          <Route
+            path="/transactions"
+            element={
+              <Transactions
+                transactions={transactions}
+                setTransactions={setTransactions}
+                budgets={budgets}
+                showToast={addToast}
+              />
+            }
           />
-        )}
-
-        {page === "analytics" && (
-          <Analytics
-            transactions={transactions}
+          <Route
+            path="/budget"
+            element={
+              <Budget
+                transactions={transactions}
+                budgets={budgets}
+                setBudgets={setBudgets}
+                showToast={addToast}
+              />
+            }
           />
-        )}
-
-        {page === "budget" && (
-          <Budget
-            transactions={transactions}
-            budgets={budgets}
-            setBudgets={setBudgets}
+          <Route
+            path="/analytics"
+            element={<Analytics transactions={transactions} />}
           />
-        )}
-
+          <Route path="/shop" element={<Shop />} />
+          <Route path="/explorer" element={<GitHubExplorer />} />
+          <Route path="/portfolio" element={<Portfolio />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
+
+      {/* Global Quick Add Transaction Modal */}
+      <Modal
+        isOpen={isQuickAddOpen}
+        onClose={closeQuickAdd}
+        eyebrow="GLOBAL QUICK FORGE"
+        title="Forge New Transaction Spell"
+      >
+        <form onSubmit={handleQuickAddSubmit}>
+          <div className="modal-type-switch">
+            <button
+              type="button"
+              className={qaType === "expense" ? "active-expense" : ""}
+              onClick={() => setQaType("expense")}
+            >
+              − Expense Outflow
+            </button>
+            <button
+              type="button"
+              className={qaType === "income" ? "active-income" : ""}
+              onClick={() => setQaType("income")}
+            >
+              + Income Inflow
+            </button>
+          </div>
+
+          <div className="modal-form-group">
+            <label>GOLD AMOUNT (₹)</label>
+            <div className="amount-input-wrapper">
+              <span className="currency-symbol">₹</span>
+              <input
+                type="number"
+                autoFocus
+                placeholder="0.00"
+                value={qaAmount}
+                onChange={(e) => setQaAmount(e.target.value)}
+                required
+              />
+            </div>
+            <div className="quick-chip-row">
+              {[200, 500, 1000, 2500, 5000].map((val) => (
+                <button
+                  key={val}
+                  type="button"
+                  className="quick-chip"
+                  onClick={() => setQaAmount(String(val))}
+                >
+                  +₹{val.toLocaleString("en-IN")}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="modal-form-group">
+            <label>TITLE / DESCRIPTION</label>
+            <input
+              type="text"
+              placeholder="e.g. Swiggy order, Client invoice, Transit pass"
+              value={qaTitle}
+              onChange={(e) => setQaTitle(e.target.value)}
+            />
+          </div>
+
+          {qaType === "expense" && (
+            <div className="modal-form-group">
+              <label>CATEGORY BASTION</label>
+              <select
+                value={qaCategory}
+                onChange={(e) => setQaCategory(e.target.value)}
+              >
+                <option value="Food & Dining">🍴 Food & Dining</option>
+                <option value="Transport">🚗 Transport</option>
+                <option value="Shopping">🛍️ Shopping</option>
+                <option value="Bills & Utilities">⚡ Bills & Utilities</option>
+                <option value="Entertainment">🎬 Entertainment</option>
+                <option value="Other">📦 Other</option>
+              </select>
+            </div>
+          )}
+
+          <div className="modal-form-group">
+            <label>TRANSACTION DATE</label>
+            <input
+              type="date"
+              value={qaDate}
+              onChange={(e) => setQaDate(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="modal-cancel-btn"
+              onClick={closeQuickAdd}
+            >
+              Cancel
+            </button>
+            <button type="submit" className="modal-submit-btn">
+              Forge into Ledger ⚡
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <AppProvider>
+      <BrowserRouter>
+        <AppContent />
+      </BrowserRouter>
+    </AppProvider>
+  );
+}
